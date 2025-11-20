@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Review Skills | SkillBiosis</title>
+
+  <!-- Общий стиль -->
+  <link rel="stylesheet" href="/css/MainPages.css" />
+  <!-- Локальные стили -->
+  <link rel="stylesheet" href="/css/Manager_ApprovalPage.css" />
+</head>
+
+<body>
+<header class="header">
+  <div class="container" style="display:flex; align-items:center; gap:16px;">
+
+    <div class="logo">SkillBiosis</div>
+
+    <div class="search-container" style="flex:1;">
+      <input id="globalSearchInput" type="text" class="search-input" placeholder="Search skills..." />
+    </div>
+
+    <a href="/logout" style="text-decoration:none">
+      <button class="logout-btn" title="Logout">
+        <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20">
+          <path fill="currentColor"
+                d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 
+                     0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+        </svg>
+      </button>
+    </a>
+
+  </div>
+</header>
+
+<main class="main-content" style="padding:24px 0;">
+  <div class="container">
+
+    <div class="approval-container">
+
+      <div style="margin-bottom:18px;">
+        <h1 style="margin:0 0 6px 0; font-size:1.6rem;">Review Skills</h1>
+        <p style="margin:0; color:#6b7280;">Review and moderate newly submitted skills</p>
+      </div>
+
+      <!-- Controls -->
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:16px;">
+
+        <select id="filterStatus" class="tab-button" style="padding:8px 12px;">
+          <option value="all">All statuses</option>
+          <option value="WAITING">Waiting</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+
+        <select id="sortOrder" class="tab-button" style="padding:8px 12px;">
+          <option value="byStatus">By status (waiting → approved → rejected)</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+
+        <!-- кнопки теперь здесь -->
+        <button id="refreshBtn" class="tab-button" title="Refresh">Refresh</button>
+
+        <button id="deleteRejectedBtn" class="tab-button" title="Delete all rejected">
+          Delete rejected
+        </button>
+
+      </div>
+
+      <div id="skillsContainer" class="skills-list"></div>
+
+      <div id="emptyMessage" class="empty-message" style="display:none;">No skills found</div>
+
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div id="customAlert" class="custom-alert" style="display:none;">
+  <div class="alert-content">
+    <div class="alert-icon">⚠️</div>
+    <div id="alertMessage" class="alert-text"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+
+  const API = "/api/manager/skills";
+
+  const searchInput = document.getElementById("globalSearchInput");
+  const filterStatus = document.getElementById("filterStatus");
+  const sortOrder = document.getElementById("sortOrder");
+
+  const refreshBtn = document.getElementById("refreshBtn");
+  const deleteRejectedBtn = document.getElementById("deleteRejectedBtn");
+
+  const skillsContainer = document.getElementById("skillsContainer");
+  const emptyMessage = document.getElementById("emptyMessage");
+
+  const alertBox = document.getElementById("customAlert");
+  const alertMessage = document.getElementById("alertMessage");
+
+  let allSkills = [];
+
+  function showAlert(msg, ok = false) {
+    alertMessage.textContent = msg;
+    alertBox.className = "custom-alert " + (ok ? "success" : "error");
+    alertBox.style.display = "block";
+    setTimeout(() => alertBox.style.display = "none", 2500);
+  }
+
+  async function fetchAllSkills() {
+    const token = localStorage.getItem("authToken");
+    const headers = token ? { "Authorization": "Bearer " + token } : {};
+    const res = await fetch(`${API}/all`, { headers });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  }
+
+  function normalize(skill) {
+    const status =
+      (skill.status && skill.status.toString().toUpperCase()) ||
+      (typeof skill.status === "object" && skill.status.name?.toUpperCase()) ||
+      (skill.skillStatus && skill.skillStatus.toString().toUpperCase()) ||
+      "UNKNOWN";
+
+    return {
+      id: skill.id,
+      title: skill.title,
+      shortDescription: skill.shortDescription || skill.short_description,
+      fullDescription: skill.fullDescription || skill.full_description,
+      imageUrl: skill.imageUrl || skill.image_url,
+      fileUrl: skill.fileUrl || skill.file_url,
+      attachedFiles: skill.attachedFiles || skill.files || [],
+      categoryName: skill.categoryName ||
+                    skill.category_name ||
+                    skill.category?.name ||
+                    "",
+      sstatus: status,
+      ownerName: skill.ownerName ||
+                 (skill.owner?.firstName + " " + (skill.owner?.lastName || "")) ||
+                 skill.owner?.email ||
+                 null,
+      ownerEmail: skill.ownerEmail ||
+                  skill.owner?.email ||
+                  null,
+      createdAt: skill.createdAt || skill.created_at
+    };
+  }
+
+  const STATUS_ORDER = { WAITING: 0, APPROVED: 1, REJECTED: 2 };
+
+  function sortSkills(list) {
+    if (sortOrder.value === "newest")
+      return [...list].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    if (sortOrder.value === "oldest")
+      return [...list].sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+    return [...list].sort((a,b) => {
+      const ao = STATUS_ORDER[a.sstatus] ?? 99;
+      const bo = STATUS_ORDER[b.sstatus] ?? 99;
+      if (ao !== bo) return ao - bo;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }
+
+  function applyFilters() {
+    const q = searchInput.value.trim().toLowerCase();
+
+    let list = allSkills.filter(s => {
+      if (filterStatus.value !== "all" && s.sstatus !== filterStatus.value)
+        return false;
+
+      if (!q) return true;
+
+      return (
+        s.title?.toLowerCase().includes(q) ||
+        s.shortDescription?.toLowerCase().includes(q) ||
+        s.fullDescription?.toLowerCase().includes(q) ||
+        s.ownerName?.toLowerCase().includes(q) ||
+        s.categoryName?.toLowerCase().includes(q)
+      );
+    });
+
+    list = sortSkills(list);
+    render(list);
+  }
+
+  function renderStatusBadge(st) {
+    if (!st) return `<span class="status-badge unknown">UNKNOWN</span>`;
+    if (st === "WAITING") return `<span class="status-badge waiting">Waiting</span>`;
+    if (st === "APPROVED") return `<span class="status-badge approved">Approved</span>`;
+    if (st === "REJECTED") return `<span class="status-badge rejected">Rejected</span>`;
+    return `<span class="status-badge unknown">${st}</span>`;
+  }
+
+  function render(list) {
+    skillsContainer.innerHTML = "";
+
+    if (!list.length) {
+      emptyMessage.style.display = "block";
+      return;
+    }
+    emptyMessage.style.display = "none";
+
+    list.forEach(s => {
+      const html = `
+        <div class="skill-review-card">
+          ${s.imageUrl
+            ? `<img src="${s.imageUrl}" class="skill-image">`
+            : `<div class="skill-image empty"></div>`
+          }
+
+          <div class="skill-info">
+
+            <div style="display:flex; justify-content:space-between;">
+              <div>
+                <h3>${s.title}</h3>
+                <div style="color:#6b7280;font-size:0.9rem;">By: ${s.ownerName || "Unknown"}</div>
+                <div><strong>Category:</strong> ${s.categoryName}</div>
+              </div>
+
+              <div style="text-align:right;">
+                ${renderStatusBadge(s.sstatus)}
+                <div style="font-size:0.8rem;color:#999;">${s.createdAt ? new Date(s.createdAt).toLocaleString() : ""}</div>
+              </div>
+            </div>
+
+            <p class="skill-short-text">${s.shortDescription || ""}</p>
+
+            <div class="skill-full-desc">
+              <strong>Full description:</strong>
+              <p class="skill-full-text">${s.fullDescription || ""}</p>
+            </div>
+
+
+            ${s.attachedFiles?.length
+              ? `<ul>${s.attachedFiles.map(f => `<li><a href="${f.fileUrl}" download>${f.fileName}</a></li>`).join("")}</ul>`
+              : s.fileUrl
+                  ? `<ul><li><a href="${s.fileUrl}" download>File</a></li></ul>`
+                  : ""
+            }
+
+            <div class="approval-buttons">
+              ${s.sstatus !== "APPROVED" ? `<button class="btn-approve" onclick="approveSkill(${s.id})">Approve</button>` : ""}
+              ${s.sstatus !== "REJECTED" ? `<button class="btn-reject" onclick="rejectSkill(${s.id})">Reject</button>` : ""}
+              ${s.sstatus === "REJECTED" ? `<button class="btn-delete" onclick="deleteSkill(${s.id})">Delete</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+      skillsContainer.insertAdjacentHTML("beforeend", html);
+    });
+  }
+
+  window.approveSkill = async function(id) {
+    const token = localStorage.getItem("authToken");
+    const headers = token
+      ? { "Authorization": "Bearer " + token }
+      : {};
+
+    const res = await fetch(`${API}/${id}/approve`, { method:"POST", headers });
+    if (!res.ok) return showAlert("Approve failed");
+    showAlert("Skill approved", true);
+    load();
+  };
+
+  /* ---- NEW reject: no modal, no reason ---- */
+  window.rejectSkill = async function(id) {
+    const token = localStorage.getItem("authToken");
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    if (token) headers["Authorization"] = "Bearer " + token;
+
+    const res = await fetch(`${API}/${id}/reject`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ reason: "" })  // бэкенд требует тело, пусть даже пустое
+    });
+
+    if (!res.ok) return showAlert("Reject failed");
+
+    showAlert("Skill rejected", true);
+    load();
+  };
+
+
+  window.deleteSkill = async function(id) {
+    if (!confirm("Delete this skill?")) return;
+    const token = localStorage.getItem("authToken");
+
+    const res = await fetch(`/api/skills/${id}/delete`, {
+      method:"DELETE",
+      headers: token ? { "Authorization": "Bearer " + token } : {}
+    });
+
+    if (!res.ok) return showAlert("Delete failed");
+
+    showAlert("Skill deleted", true);
+    load();
+  };
+
+  deleteRejectedBtn.onclick = async () => {
+    if (!confirm("Delete ALL rejected skills?")) return;
+
+    const token = localStorage.getItem("authToken");
+
+    const res = await fetch(`${API}/delete-rejected`, {
+      method:"POST",
+      headers: token ? { "Authorization": "Bearer " + token } : {}
+    });
+
+    if (!res.ok) return showAlert("Delete failed");
+
+    showAlert("Rejected deleted", true);
+    load();
+  };
+
+  refreshBtn.onclick = () => load();
+
+  async function load() {
+    try {
+      const raw = await fetchAllSkills();
+      allSkills = raw.map(normalize);
+      applyFilters();
+    } catch (e) {
+      console.error(e);
+      showAlert("Load failed");
+    }
+  }
+
+  searchInput.addEventListener("input", () => applyFilters());
+  filterStatus.addEventListener("change", applyFilters);
+  sortOrder.addEventListener("change", applyFilters);
+
+  window.addEventListener("DOMContentLoaded", load);
+
+})();
+</script>
+</body>
+</html>

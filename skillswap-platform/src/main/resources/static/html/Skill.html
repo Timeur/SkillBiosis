@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Skill</title>
+
+  <link rel="stylesheet" href="/css/MainPages.css" />
+  <link rel="stylesheet" href="/css/Skill.css" />
+</head>
+
+<body>
+
+<header class="header">
+  <div class="container" style="display:flex; align-items:center; gap:16px;">
+    <div class="logo">SkillBiosis</div>
+    <a href="/logout" style="text-decoration:none">
+      <button class="logout-btn" title="Logout">
+        <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20">
+          <path fill="currentColor"
+                d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 
+                5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+        </svg>
+      </button>
+    </a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="skill-hero">
+  <div class="skill-hero-overlay"></div>
+  <img id="skillImage" class="skill-hero-image" src="" alt="">
+  <div class="skill-hero-content container">
+    <h1 id="skillTitle"></h1>
+  </div>
+</section>
+
+<main class="container skill-page">
+
+  <!-- LEFT CONTENT -->
+  <div class="skill-main">
+
+    <div class="skill-card">
+      <h2 class="skill-section-title">About this skill</h2>
+
+      <div class="skill-meta">
+        <div><strong>Category:</strong> <span id="skillCategory"></span></div>
+        <div><strong>Author:</strong> <span id="skillAuthor"></span></div>
+      </div>
+
+      <p id="skillShort" class="skill-short"></p>
+
+      <h3 class="skill-section-sub">Full description</h3>
+      <p id="skillFull" class="skill-full"></p>
+    </div>
+
+    <div class="skill-card">
+      <h2 class="skill-section-title">Materials</h2>
+      <div id="skillFiles" class="skill-files"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside class="skill-sidebar">
+    <div class="skill-card">
+      <h3 class="skill-section-title">Info</h3>
+      <p><strong>Created:</strong> <span id="skillCreated"></span></p>
+    </div>
+  </aside>
+
+</main>
+
+<script>
+(async function () {
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) return;
+
+  const res = await fetch(`/api/skills/${id}`);
+  const data = await res.json();
+
+  document.getElementById("skillTitle").textContent = data.title;
+  document.getElementById("skillCategory").textContent = data.categoryName;
+  document.getElementById("skillAuthor").textContent = data.ownerName || "Unknown";
+  document.getElementById("skillShort").textContent = data.shortDescription || "";
+  document.getElementById("skillFull").textContent = data.fullDescription || "";
+  document.getElementById("skillCreated").textContent = new Date(data.createdAt).toLocaleString();
+
+  // hero image
+  document.getElementById("skillImage").src = data.imageUrl || "/img/placeholder.jpg";
+
+  // files
+  const filesBox = document.getElementById("skillFiles");
+
+  if (data.attachedFiles?.length) {
+    filesBox.innerHTML = data.attachedFiles
+      .map(f => `
+        <a class="file-item" href="${f.fileUrl}" download>
+          <span class="file-icon">📄</span>
+          <span>${f.fileName}</span>
+        </a>
+      `).join("");
+  } else if (data.fileUrl) {
+    filesBox.innerHTML = `
+      <a class="file-item" href="${data.fileUrl}" download>
+        <span class="file-icon">📄</span><span>File</span>
+      </a>
+    `;
+  } else {
+    filesBox.innerHTML = "<p>No materials</p>";
+  }
+})();
+</script>
+
+</body>
+</html>

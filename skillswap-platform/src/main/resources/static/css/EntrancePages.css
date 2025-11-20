@@ -1,0 +1,331 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #cfe7ff 0%, #f7cae7 100%);
+  font-family: 'Inter', sans-serif;
+  color: #15181f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 10px 32px rgba(44, 62, 80, 0.10);
+  display: flex;
+  align-items: center;
+  padding: 48px 36px;
+  max-width: 900px;
+  width: 100%;
+}
+
+.illustration {
+  flex: 1 1 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 36px;
+}
+
+.illustration img {
+  max-width: 330px;
+  width: 100%;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+/* Login Box */
+.login-box {
+  flex: 1 1 50%;
+  min-width: 320px;
+  max-width: 370px;
+  padding: 24px;
+}
+
+.logo-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.logo {
+  width: 38px;
+  margin-right: 12px;
+}
+
+.platform-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #333;
+  letter-spacing: 0.5px;
+}
+
+/* Signup Box */
+.signup-box {
+  flex: 1 1 50%;
+  min-width: 300px;
+  max-width: none;
+  padding: 24px;
+}
+
+.signup-box h1 {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.signup-box p {
+  color: #555;
+  margin-top: 0;
+  margin-bottom: 30px;
+  font-size: 1.15rem;
+}
+
+/* Form Styles */
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Login form specific */
+.login-box form {
+  gap: 0; /* Убираем gap для login формы */
+}
+
+.login-box .input {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #f8fafd;
+  outline: none;
+  width: 100%;
+}
+
+.login-box .input:focus {
+  border-color: #3095ff;
+  background: #fff;
+}
+
+/* Signup form specific */
+.signup-box form {
+  gap: 25px; /* Оригинальный gap для регистрации */
+}
+
+.row {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.row input[type="text"],
+.row input[type="email"],
+.row input[type="password"] {
+  flex: 1;
+  padding: 14px 18px;
+  font-size: 1rem;
+  border: 1.8px solid #c3cae8;
+  border-radius: 10px;
+  transition: border-color 0.3s;
+  background: #fff;
+  outline: none;
+}
+
+.row input[type="text"]:focus,
+.row input[type="email"]:focus,
+.row input[type="password"]:focus {
+  border-color: #3475f9;
+  outline: none;
+}
+
+/* Terms checkbox */
+.terms {
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #555;
+  margin: 10px 0; /* Добавляем отступы как в оригинале */
+}
+
+.terms label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.terms input[type="checkbox"] {
+  cursor: pointer;
+  margin: 0;
+}
+
+.terms a {
+  color: #3475f9;
+  text-decoration: none;
+}
+
+.terms a:hover {
+  text-decoration: underline;
+}
+
+/* Button Styles */
+.login-btn, .register-btn {
+  background: linear-gradient(90deg, #3464f7 0%, #2b4ac9 100%);
+  color: white;
+  font-weight: 700;
+  font-size: 1.2rem;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 0;
+  cursor: pointer;
+  box-shadow: 0 6px 10px rgba(52, 100, 247, 0.5);
+  transition: all 0.3s ease;
+  width: 100%;
+  margin-top: 10px; /* Отступ сверху для кнопки */
+}
+
+.login-btn:hover, .register-btn:hover {
+  box-shadow: 0 8px 18px rgba(52, 100, 247, 0.7);
+}
+
+.register-btn {
+  background-color: #3475f9;
+  box-shadow: none;
+  font-weight: 600;
+  padding: 16px 0;
+  font-size: 1.15rem;
+}
+
+.register-btn:hover {
+  background-color: #2554b8;
+}
+
+/* Links */
+.register, .login-link {
+  font-size: 0.9rem;
+  margin: 12px 0;
+  color: #15181f;
+  text-align: center;
+}
+
+.login-link {
+  margin-top: 28px;
+  font-size: 1rem;
+  color: #555;
+}
+
+.register a, .login-link a {
+  color: #3475f9;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.register a:hover, .login-link a:hover {
+  text-decoration: underline;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .content {
+    flex-direction: column;
+    padding: 32px 18px;
+  }
+  
+  .illustration {
+    padding: 0 0 18px 0;
+    justify-content: center;
+  }
+  
+  .login-box, .signup-box {
+    min-width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Custom Alert Styles */
+.custom-alert {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.custom-alert.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.alert-content {
+  background-color: white;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+  border: 1px solid #e6e8ec;
+}
+
+.alert-icon {
+  font-size: 3rem;
+  margin-bottom: 15px;
+}
+
+.alert-success .alert-icon {
+  color: #10b981;
+}
+
+.alert-error .alert-icon {
+  color: #ef4444;
+}
+
+.alert-message {
+  font-size: 1.1rem;
+  color: #374151;
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.alert-button {
+  background: linear-gradient(90deg, #3464f7 0%, #2b4ac9 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.alert-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(52, 100, 247, 0.3);
+}

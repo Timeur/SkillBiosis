@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Exchange Platform - User</title>
+    <link rel="stylesheet" href="/css/MainPages.css">
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container">
+        <div class="logo">SkillBiosis</div>
+
+        <!-- Search -->
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search skills...">
+        </div>
+
+        <!-- Logout -->
+        <a href="/logout" style="text-decoration: none;">
+            <button class="logout-btn" title="Logout" aria-label="Logout">
+                <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="currentColor"
+                          d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                </svg>
+            </button>
+        </a>
+    </div>
+</header>
+
+<main class="main-content">
+    <div class="container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="categories-section">
+
+                <!-- BUTTON: OFFER A SKILL -->
+                <a href="/html/Manager_ApprovalPage.html" style="text-decoration: none;">
+                    <button class="categories-title">Review skills</button>
+                </a>
+
+                <h3 class="categories-title">Categories</h3>
+
+                <!-- CATEGORY LIST -->
+                <div id="categoryList" class="category-list"></div>
+
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <section class="content-area">
+
+            <!-- ONLY ONE TAB (Newest toggle) -->
+            <div class="filter-tabs">
+                <button class="tab-button" id="sortNewest">Newest</button>
+            </div>
+
+            <!-- Skills Grid -->
+            <div class="events-grid" id="skillsContainer"></div>
+
+        </section>
+    </div>
+</main>
+
+<script>
+/* ========== State ========== */
+let allCategories = [];   // загруженные категории (объекты: {id, name, color, ...})
+let allSkills = [];       // загруженные навыки (approved)
+let isNewestActive = false; // toggle state for 'Newest' button
+let activeCategoryId = null;
+
+/* ====== Helpers ====== */
+function safeText(v) { return v == null ? '' : String(v); }
+
+function contrastTextColor(hexOrRgb) {
+  // very small helper: decide black/white depending on brightness.
+  try {
+    const c = (hexOrRgb || '#000').trim();
+    // try hex first
+    let r, g, b;
+    if (c.startsWith('#')) {
+      const hex = c.substring(1);
+      if (hex.length === 3) {
+        r = parseInt(hex[0]+hex[0],16);
+        g = parseInt(hex[1]+hex[1],16);
+        b = parseInt(hex[2]+hex[2],16);
+      } else {
+        r = parseInt(hex.substring(0,2),16);
+        g = parseInt(hex.substring(2,4),16);
+        b = parseInt(hex.substring(4,6),16);
+      }
+    } else {
+      // fallback: parse numbers from rgb(...)
+      const m = c.match(/(\d+),\s*(\d+),\s*(\d+)/);
+      if (m) { r = +m[1]; g = +m[2]; b = +m[3]; }
+      else { return 'white'; }
+    }
+    const yiq = ((r*299)+(g*587)+(b*114))/1000;
+    return yiq >= 128 ? 'black' : 'white';
+  } catch(e) { return 'white'; }
+}
+
+/* ====== Load categories from backend ====== */
+async function loadCategories() {
+    try {
+        // endpoint: /api/categories — stable & used elsewhere in project
+        const res = await fetch('/api/categories');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const cats = await res.json();
+        allCategories = Array.isArray(cats) ? cats : [];
+
+        const container = document.getElementById('categoryList');
+        container.innerHTML = '';
+
+        // "All" button
+        const allBtn = document.createElement('button');
+        allBtn.className = 'category-tag';
+        allBtn.textContent = 'All';
+        allBtn.dataset.categoryId = '';
+        allBtn.style.background = 'transparent';
+        allBtn.style.color = 'var(--color-text)';
+        allBtn.style.border = '1px solid rgba(0,0,0,0.06)';
+        allBtn.onclick = () => {
+            activeCategoryId = null;
+            updateCategoryActiveState();
+            renderSkills(allSkills);
+        };
+        container.appendChild(allBtn);
+
+        allCategories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'category-tag';
+            // use category color as background; ensure readable text
+            const bg = cat.color || '#6b7280';
+            btn.style.backgroundColor = bg;
+            btn.style.color = contrastTextColor(bg);
+            btn.dataset.categoryId = cat.id;
+            btn.textContent = cat.name || 'Unnamed';
+            btn.onclick = () => {
+                activeCategoryId = Number(cat.id);
+                updateCategoryActiveState();
+                filterByCategory(activeCategoryId);
+            };
+            container.appendChild(btn);
+        });
+
+        updateCategoryActiveState();
+    } catch (err) {
+        console.error('loadCategories error', err);
+        // leave category list empty
+        document.getElementById('categoryList').innerHTML = '<div style="color:#888">Failed to load categories</div>';
+    }
+}
+
+/* ====== Load approved skills ====== */
+async function loadSkills() {
+    try {
+        // endpoint: /api/skills/approved — expected to exist in your API (was used before)
+        const res = await fetch('/api/skills/approved');
+        if (!res.ok) {
+            // fallback: try generic /api/skills (server may expose another endpoint)
+            console.warn('/api/skills/approved not OK, trying /api/skills');
+            const res2 = await fetch('/api/skills');
+            if (!res2.ok) throw new Error('HTTP ' + res.status);
+            allSkills = await res2.json();
+        } else {
+            allSkills = await res.json();
+        }
+
+        // ensure numeric ids and reasonable fields
+        allSkills = (Array.isArray(allSkills) ? allSkills : []).map(s => ({
+            id: s.id,
+            title: s.title || '',
+            shortDescription: s.shortDescription || s.short_description || '',
+            fullDescription: s.fullDescription || s.full_description || '',
+            imageUrl: s.imageUrl || s.image_url || s.image || '',
+            fileUrl: s.fileUrl || s.file_url || null,
+            categoryId: s.categoryId || s.category_id || (s.category && s.category.id) || null,
+            categoryName: s.categoryName || s.category_name || (s.category && s.category.name) || '',
+            ownerName: s.ownerName || (s.owner && ((s.owner.first_name || '') + ' ' + (s.owner.last_name || '')).trim()) || 'Unknown',
+            ownerEmail: s.ownerEmail || (s.owner && s.owner.email) || '',
+            createdAt: s.createdAt || s.created_at || null
+        }));
+
+        // default sort: by categoryId, then newest within category (createdAt desc)
+        applyDefaultSort();
+        renderSkills(allSkills);
+    } catch (err) {
+        console.error('loadSkills error', err);
+        document.getElementById('skillsContainer').innerHTML = '<div style="color:#888">Failed to load skills</div>';
+    }
+}
+
+/* ====== Default sorting (by categoryId then createdAt desc) ====== */
+function applyDefaultSort() {
+    allSkills.sort((a, b) => {
+        const ca = (a.categoryId == null) ? Number.MAX_SAFE_INTEGER : Number(a.categoryId);
+        const cb = (b.categoryId == null) ? Number.MAX_SAFE_INTEGER : Number(b.categoryId);
+        if (ca !== cb) return ca - cb;
+        // fallback to createdAt desc
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+    });
+}
+
+/* ====== Render skill cards ====== */
+function renderSkills(list) {
+    const container = document.getElementById('skillsContainer');
+    container.innerHTML = '';
+
+    if (!Array.isArray(list) || list.length === 0) {
+        container.innerHTML = '<div style="color:#666">No skills found</div>';
+        return;
+    }
+
+    list.forEach(skill => {
+        const card = document.createElement('div');
+        card.className = 'event-card';
+
+        // find category color/name from allCategories (fallback to skill fields)
+        const catObj = allCategories.find(c => Number(c.id) === Number(skill.categoryId));
+        const catColor = catObj ? (catObj.color || '#6b7280') : (skill.categoryColor || '#6b7280');
+        const catName = catObj ? (catObj.name || skill.categoryName) : (skill.categoryName || 'Other');
+
+        const ownerName = safeText(skill.ownerName) || 'Unknown';
+        const ownerEmail = safeText(skill.ownerEmail) || '';
+
+        const imageSrc = skill.imageUrl || '/images/default-skill.jpg';
+
+        card.innerHTML = `
+            <div class="event-image">
+                <img src="${imageSrc}" alt="${escapeHtml(skill.title)}">
+            </div>
+
+            <div class="event-content">
+                <h4 class="event-title">${escapeHtml(skill.title)}</h4>
+
+                <div style="margin-bottom:8px;">
+                  <div style="font-size:14px;font-weight:600;color:var(--color-text);">${escapeHtml(ownerName)}</div>
+                  <div style="font-size:12px;color:var(--color-text-secondary);">${escapeHtml(ownerEmail)}</div>
+                </div>
+
+                <div class="category-pill" style="
+                     background:${catColor};
+                     color:${contrastTextColor(catColor)};
+                     padding:6px 12px;
+                     border-radius:20px;
+                     font-size:12px;
+                     display:inline-block;
+                     margin-bottom:12px;">
+                    ${escapeHtml(catName)}
+                </div>
+
+                <a href="/html/Skill.html?id=${encodeURIComponent(skill.id)}" style="text-decoration: none;">
+                    <button class="view-event-btn">View Skill</button>
+                </a>
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+/* ====== Filtering ====== */
+function filterByCategory(categoryId) {
+    if (categoryId == null) {
+        renderSkills(allSkills);
+        return;
+    }
+    const filtered = allSkills.filter(s => Number(s.categoryId) === Number(categoryId));
+    renderSkills(filtered);
+}
+
+/* ====== Search handler ====== */
+document.getElementById('searchInput').addEventListener('input', function() {
+    const q = (this.value || '').trim().toLowerCase();
+    if (!q) {
+        // if category selected — show filtered by it, otherwise all sorted state
+        if (activeCategoryId) filterByCategory(activeCategoryId);
+        else renderSkills(allSkills);
+        return;
+    }
+    const filtered = allSkills.filter(s =>
+        (s.title || '').toLowerCase().includes(q) ||
+        (s.shortDescription || '').toLowerCase().includes(q) ||
+        (s.ownerName || '').toLowerCase().includes(q) ||
+        (s.ownerEmail || '').toLowerCase().includes(q)
+    );
+    renderSkills(filtered);
+});
+
+/* ====== Newest toggle behavior ====== */
+const sortBtn = document.getElementById('sortNewest');
+sortBtn.addEventListener('click', () => {
+    // toggle newest state
+    isNewestActive = !isNewestActive;
+
+    if (isNewestActive) {
+        // sort by createdAt desc
+        const sorted = [...allSkills].sort((a,b) => {
+            const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return tb - ta;
+        });
+        sortBtn.classList.add('active');
+        renderSkills(sorted);
+    } else {
+        // revert to default sort (categoryId then createdAt desc)
+        applyDefaultSort();
+        sortBtn.classList.remove('active');
+        // show category filtered view if any
+        if (activeCategoryId) filterByCategory(activeCategoryId);
+        else renderSkills(allSkills);
+    }
+});
+
+/* ====== category active visual ====== */
+function updateCategoryActiveState() {
+    const nodes = Array.from(document.querySelectorAll('#categoryList .category-tag'));
+    nodes.forEach(n => {
+        const id = n.dataset.categoryId;
+        if (id === '' && !activeCategoryId) {
+            n.classList.add('active');
+        } else if (id !== '' && Number(id) === Number(activeCategoryId)) {
+            n.classList.add('active');
+        } else {
+            n.classList.remove('active');
+        }
+    });
+}
+
+/* ====== small helper escape ====== */
+function escapeHtml(s){
+  if (s == null) return '';
+  return String(s)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;');
+}
+
+/* ====== INIT ====== */
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadCategories();
+    await loadSkills();
+    // ensure default active state
+    isNewestActive = false;
+    document.getElementById('sortNewest').classList.remove('active');
+});
+</script>
+
+</body>
+</html>

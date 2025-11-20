@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Offer a Skill | SkillBiosis</title>
+
+  <link rel="stylesheet" href="/css/MainPages.css" />
+  <link rel="stylesheet" href="/css/User_SkillOfferForm.css" />
+</head>
+
+<body>
+<header class="header">
+  <div class="container" style="display:flex; align-items:center; justify-content:space-between;">
+
+    <div class="logo">SkillBiosis</div>
+
+    <!-- ❌ Removed search bar completely -->
+
+    <a href="/logout" style="text-decoration: none;">
+      <button class="logout-btn" title="Logout">
+        <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20">
+          <path fill="currentColor"
+            d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 
+               0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+        </svg>
+      </button>
+    </a>
+
+  </div>
+</header>
+
+<main>
+  <form id="offerSkillForm" class="offer-skill-form" enctype="multipart/form-data">
+    <h1>Offer a Skill</h1>
+    <p>Share your knowledge and help others learn</p>
+
+    <label for="skillTitle">Skill Title</label>
+    <input id="skillTitle" name="title" type="text" required />
+
+    <label for="shortDesc">Short Description</label>
+    <input id="shortDesc" name="shortDescription" type="text" required />
+
+    <label for="fullDesc">Full Description</label>
+    <textarea id="fullDesc" name="fullDescription" rows="4" required></textarea>
+
+    <!-- Cover Photo Upload -->
+    <div class="photo-upload-section">
+      <div class="photo-preview">
+        <img id="coverPreview"
+             src="https://placehold.co/600x300/png"
+             alt="Cover Photo Preview" />
+
+        <label for="uploadPhoto" class="upload-photo-label">Upload Cover Photo</label>
+        <input type="file" id="uploadPhoto" name="imageFile" accept="image/*" style="display:none" />
+      </div>
+
+      <div class="generate-wrapper">
+        <span class="generate-title">Don't have a cover photo?</span>
+        <span id="generatePhotoLink" class="generate-link">Generate!</span>
+      </div>
+    </div>
+
+    <!-- Hidden base64 image -->
+    <input type="hidden" name="generatedImageBase64" id="generatedImageBase64" />
+
+    <label for="studyFiles">Attach Learning File</label>
+    <input id="studyFiles" name="materialFile" type="file" />
+    <small>Optional</small>
+
+    <label for="categorySelect">Choose Category</label>
+    <select id="categorySelect" name="categoryId" required>
+      <option value="" disabled selected>Select category</option>
+    </select>
+
+    <div class="form-buttons">
+      <button type="submit" class="submit-btn">Submit for Review</button>
+      <button type="button" class="cancel-btn" id="cancelBtn">Cancel</button>
+    </div>
+
+    <!-- Custom Alert -->
+    <div id="customAlert" class="custom-alert">
+      <div class="alert-content">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-message" id="alertMessage"></div>
+        <button type="button" class="alert-button" id="alertButton">OK</button>
+      </div>
+    </div>
+
+  </form>
+</main>
+
+<script>
+/* ===== ALERT ===== */
+function showAlert(message, type = "error") {
+  const box = document.getElementById("customAlert");
+  const msg = document.getElementById("alertMessage");
+  const icon = box.querySelector(".alert-icon");
+
+  msg.textContent = message;
+  icon.textContent = type === "success" ? "✅" : "⚠️";
+
+  box.classList.add("show");
+}
+
+document.getElementById("alertButton").onclick =
+  () => document.getElementById("customAlert").classList.remove("show");
+
+
+/* ===== LOAD CATEGORIES ===== */
+async function loadCategories() {
+  try {
+    const res = await fetch("/api/categories");
+    if (!res.ok) throw new Error();
+
+    const categories = await res.json();
+    const select = document.getElementById("categorySelect");
+
+    select.innerHTML = `<option disabled selected>Select category</option>`;
+
+    categories.forEach(c => {
+      const op = document.createElement("option");
+      op.value = c.id;
+      op.textContent = c.name;
+      select.appendChild(op);
+    });
+  } catch {
+    showAlert("Failed to load categories");
+  }
+}
+loadCategories();
+
+
+/* ===== FILE PREVIEW ===== */
+document.getElementById("uploadPhoto").onchange = function () {
+  const f = this.files[0];
+  if (f) {
+    document.getElementById("coverPreview").src = URL.createObjectURL(f);
+  }
+};
+
+
+/* ===== GENERATE IMAGE VIA BACKEND ===== */
+document.getElementById("generatePhotoLink").onclick = async function () {
+  const prompt = document.getElementById("skillTitle").value.trim();
+
+  if (!prompt) {
+    showAlert("Enter a skill title first.");
+    return;
+  }
+
+  showAlert("Generating image... please wait", "success");
+
+  try {
+    const res = await fetch("/api/ai/generate-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    if (!res.ok) {
+      showAlert("Image generation failed");
+      return;
+    }
+
+    const data = await res.json();
+    const base64 = data.imageBase64;
+
+    document.getElementById("coverPreview").src = base64;
+    document.getElementById("generatedImageBase64").value = base64;
+
+    showAlert("Image generated!", "success");
+
+  } catch (err) {
+    showAlert("HuggingFace error: " + err.message);
+  }
+};
+
+
+/* ===== CANCEL ===== */
+document.getElementById("cancelBtn").onclick = () =>
+  window.location.href = "/html/User_MainPage.html";
+
+
+/* ===== SUBMIT ===== */
+document.getElementById("offerSkillForm").onsubmit = async function (e) {
+  e.preventDefault();
+
+  const formData = new FormData(this);
+
+  try {
+    const res = await fetch("/api/skills/create", {
+      method: "POST",
+      body: formData
+    });
+
+    if (res.ok) {
+      showAlert("Skill submitted!", "success");
+      setTimeout(() => {
+        window.location.href = "/html/User_MainPage.html";
+      }, 1500);
+    } else {
+      showAlert("Error: " + (await res.text()));
+    }
+
+  } catch {
+    showAlert("Connection error");
+  }
+};
+</script>
+
+<style>
+.generate-wrapper {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.generate-title {
+  color: #555;
+  font-size: 14px;
+}
+
+.generate-link {
+  margin-left: 6px;
+  color: #3B82F6;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.generate-link:hover {
+  text-decoration: underline;
+}
+</style>
+
+</body>
+</html>

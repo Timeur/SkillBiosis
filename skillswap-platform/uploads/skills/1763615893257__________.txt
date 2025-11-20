@@ -1,0 +1,177 @@
+текущая структура проекта:
+skillswap-platform/
+├── .gitattributes
+├── .gitignore
+├── .mvn/
+│   ├── wrapper/
+│   │   ├── maven-wrapper.properties
+├── HELP.md
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   ├── com/
+│   │   │   │   ├── skillbiosis/
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── SecurityConfig.java
+│   │   │   │   │   │   ├── WebConfig.java
+│   │   │   │   │   ├── controller/
+│   │   │   │   │   │   ├── AdminController.java
+│   │   │   │   │   │   ├── AIController.java
+│   │   │   │   │   │   ├── AuthController.java
+│   │   │   │   │   │   ├── CategoryController.java
+│   │   │   │   │   │   ├── ManagerController.java
+│   │   │   │   │   │   ├── RedirectController.java
+│   │   │   │   │   │   ├── SkillController.java
+│   │   │   │   │   ├── dto/
+│   │   │   │   │   │   ├── AttachedFileDto.java
+│   │   │   │   │   │   ├── SkillForApprovalDto.java
+│   │   │   │   │   ├── model/
+│   │   │   │   │   │   ├── Category.java
+│   │   │   │   │   │   ├── Role.java
+│   │   │   │   │   │   ├── Skill.java
+│   │   │   │   │   │   ├── SkillStatus.java
+│   │   │   │   │   │   ├── User.java
+│   │   │   │   │   ├── repository/
+│   │   │   │   │   │   ├── CategoryRepository.java
+│   │   │   │   │   │   ├── SkillRepository.java
+│   │   │   │   │   │   ├── UserRepository.java
+│   │   │   │   │   ├── security/
+│   │   │   │   │   │   ├── RoleBasedAuthenticationSuccessHandler.java
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   ├── AdminService.java
+│   │   │   │   │   │   ├── AIImageService.java
+│   │   │   │   │   │   ├── CategoryService.java
+│   │   │   │   │   │   ├── CurrentUserService.java
+│   │   │   │   │   │   ├── CustomUserDetailsService.java
+│   │   │   │   │   │   ├── SkillService.java
+│   │   │   │   │   ├── SkillbiosisApplication.java
+│   │   ├── resources/
+│   │   │   ├── application.properties
+│   │   │   ├── static/
+│   │   │   │   ├── css/
+│   │   │   │   │   ├── Admin_Panel.css
+│   │   │   │   │   ├── EntrancePages.css
+│   │   │   │   │   ├── MainPages.css
+│   │   │   │   │   ├── Manager_ApprovalPage.css
+│   │   │   │   │   ├── Skill.css
+│   │   │   │   │   ├── User_SkillOfferForm.css
+│   │   │   │   ├── html/
+│   │   │   │   │   ├── Admin_MainPage.html
+│   │   │   │   │   ├── Admin_Panel.html
+│   │   │   │   │   ├── Login.html
+│   │   │   │   │   ├── Manager_ApprovalPage.html
+│   │   │   │   │   ├── Manager_MainPage.html
+│   │   │   │   │   ├── Register.html
+│   │   │   │   │   ├── Skill.html
+│   │   │   │   │   ├── User_MainPage.html
+│   │   │   │   │   ├── User_SkillOfferForm.html
+│   │   │   │   ├── images/
+│   │   │   │   │   ├── generated-image.png
+│   │   │   │   │   ├── login-photo.jpg
+│   │   │   │   │   ├── register-photo.png
+│   │   │   │   ├── js/
+│   │   │   │   │   ├── Admin_Panel.js
+│   │   │   ├── templates/
+│   ├── test/
+│   │   ├── java/
+│   │   │   ├── com/
+│   │   │   │   ├── skillbiosis/
+│   │   │   │   │   ├── SkillbiosisApplicationTests.java
+├── target/
+│   ├── classes/
+│   │   ├── application.properties
+│   │   ├── com/
+│   │   │   ├── skillbiosis/
+│   │   │   │   ├── config/
+│   │   │   │   │   ├── SecurityConfig.class
+│   │   │   │   │   ├── WebConfig.class
+│   │   │   │   ├── controller/
+│   │   │   │   │   ├── AdminController.class
+│   │   │   │   │   ├── AIController.class
+│   │   │   │   │   ├── AuthController.class
+│   │   │   │   │   ├── CategoryController.class
+│   │   │   │   │   ├── ManagerController.class
+│   │   │   │   │   ├── RedirectController.class
+│   │   │   │   │   ├── SkillController.class
+│   │   │   │   ├── dto/
+│   │   │   │   │   ├── AttachedFileDto.class
+│   │   │   │   │   ├── SkillForApprovalDto.class
+│   │   │   │   ├── model/
+│   │   │   │   │   ├── Category$CategoryBuilder.class
+│   │   │   │   │   ├── Category.class
+│   │   │   │   │   ├── Role.class
+│   │   │   │   │   ├── Skill.class
+│   │   │   │   │   ├── SkillStatus.class
+│   │   │   │   │   ├── User.class
+│   │   │   │   ├── repository/
+│   │   │   │   │   ├── CategoryRepository.class
+│   │   │   │   │   ├── SkillRepository.class
+│   │   │   │   │   ├── UserRepository.class
+│   │   │   │   ├── security/
+│   │   │   │   │   ├── RoleBasedAuthenticationSuccessHandler.class
+│   │   │   │   ├── service/
+│   │   │   │   │   ├── AdminService.class
+│   │   │   │   │   ├── AIImageService.class
+│   │   │   │   │   ├── CategoryService.class
+│   │   │   │   │   ├── CurrentUserService.class
+│   │   │   │   │   ├── CustomUserDetailsService.class
+│   │   │   │   │   ├── SkillService.class
+│   │   │   │   ├── SkillbiosisApplication.class
+│   │   ├── static/
+│   │   │   ├── css/
+│   │   │   │   ├── Admin_Panel.css
+│   │   │   │   ├── EntrancePages.css
+│   │   │   │   ├── MainPages.css
+│   │   │   │   ├── Manager_ApprovalPage.css
+│   │   │   │   ├── Skill.css
+│   │   │   │   ├── User_SkillOfferForm.css
+│   │   │   ├── html/
+│   │   │   │   ├── Admin_MainPage.html
+│   │   │   │   ├── Admin_Panel.html
+│   │   │   │   ├── Login.html
+│   │   │   │   ├── Manager_ApprovalPage.html
+│   │   │   │   ├── Manager_MainPage.html
+│   │   │   │   ├── Register.html
+│   │   │   │   ├── Skill.html
+│   │   │   │   ├── User_MainPage.html
+│   │   │   │   ├── User_SkillOfferForm.html
+│   │   │   ├── images/
+│   │   │   │   ├── generated-image.png
+│   │   │   │   ├── login-photo.jpg
+│   │   │   │   ├── register-photo.png
+│   │   │   ├── js/
+│   │   │   │   ├── Admin_Panel.js
+│   ├── generated-sources/
+│   │   ├── annotations/
+│   ├── generated-test-sources/
+│   │   ├── test-annotations/
+│   ├── test-classes/
+│   │   ├── com/
+│   │   │   ├── skillbiosis/
+│   │   │   │   ├── SkillbiosisApplicationTests.class
+├── uploads/
+│   ├── skills/
+│   │   ├── 1763577107865__________________________________.docx
+│   │   ├── 1763579678928_____._____________360p_.mp4
+│   │   ├── 1763587521625_________________________________________________BackToReality__4_.docx
+│   │   ├── 1763587631789______1__________________.xlsx
+│   │   ├── 1763588434784_conceptual.png
+│   │   ├── 1763588867663_pert_norm.png
+│   │   ├── 1763590346253_deepseek_mermaid_20251109_c809d6.png
+│   │   ├── 1763590346267_backtoreality.csv
+│   │   ├── 1763592740156_kdd.png
+│   │   ├── covers/
+│   │   ├── documents/
+│   │   ├── gen_1763577107860.jpg
+│   │   ├── gen_1763579678921.jpg
+│   │   ├── gen_1763587521620.jpg
+│   │   ├── gen_1763587631785.jpg
+│   │   ├── gen_1763588434779.jpg
+│   │   ├── gen_1763588867656.jpg
+│   │   ├── gen_1763589307196.jpg
+│   │   ├── gen_1763592740150.jpg
+
+напиши JUnit-код для всех модульных тестов для всех необходимых файлов. И распиши, как подключить JUnit к проекту

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Skillswap Platform | Login</title>
+  <link rel="stylesheet" href="/css/EntrancePages.css"/>
+</head>
+<body>
+  <div class="container">
+    <div class="content">
+      <div class="illustration">
+        <img src="/images/login-photo.jpg" alt="SkillSwapping Illustration"/>
+      </div>
+
+      <div class="login-box">
+        <div class="logo-title">
+          <img src="/images/generated-image.png" alt="Logo" class="logo"/> 
+          <span class="platform-title">SkillBiosis</span>
+        </div>
+        
+        <form id="loginForm" action="/perform_login" method="post">
+          <input type="email" name="username" placeholder="Email" class="input" required/>
+          
+          <input type="password" name="password" placeholder="Password" class="input" required/>
+          
+          <div class="register">
+            Don't have an account? <a href="/html/Register.html">Register</a>
+          </div>
+          <button type="submit" class="login-btn">Login</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Window -->
+  <div id="customAlert" class="custom-alert">
+    <div class="alert-content">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-message" id="alertMessage">Сообщение</div>
+      <button class="alert-button" id="alertButton">OK</button>
+    </div>
+  </div>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const customAlert = document.getElementById('customAlert');
+    const alertMessage = document.getElementById('alertMessage');
+    const alertButton = document.getElementById('alertButton');
+
+    // Показываем алерт
+    function showAlert(message, type = 'error') {
+      alertMessage.textContent = message;
+      const alertIcon = customAlert.querySelector('.alert-icon');
+      
+      if (type === 'success') {
+        alertIcon.textContent = '✅';
+        customAlert.classList.add('alert-success');
+        customAlert.classList.remove('alert-error');
+      } else {
+        alertIcon.textContent = '⚠️';
+        customAlert.classList.add('alert-error');
+        customAlert.classList.remove('alert-success');
+      }
+      
+      customAlert.classList.add('show');
+    }
+
+    // Закрытие по кнопке
+    alertButton.addEventListener('click', function() {
+      customAlert.classList.remove('show');
+    });
+
+    // Закрытие кликом вокруг окна
+    customAlert.addEventListener('click', function(e) {
+      if (e.target === customAlert) {
+        customAlert.classList.remove('show');
+      }
+    });
+
+    // Проверка параметров URL
+    const params = new URLSearchParams(window.location.search);
+    
+    if (params.has('error')) {
+      showAlert('Неверный email или пароль. Попробуйте снова.', 'error');
+    }
+    
+    if (params.has('logout')) {
+      showAlert('Вы успешно вышли из системы.', 'success');
+    }
+  });
+  </script>
+
+</body>
+</html>

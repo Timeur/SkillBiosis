@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign Up | SkillBiosis</title>
+  <link rel="stylesheet" href="/css/EntrancePages.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="content">
+      <div class="illustration">
+        <img src="/images/register-photo.png" alt="SkillSwapping Illustration" />
+      </div>
+
+      <div class="signup-box">
+        <h1>Sign Up</h1>
+        <p>Create an account to exchange skills</p>
+
+        <form id="registerForm">
+          <div class="row">
+            <input id="first_name" type="text" name="first_name" placeholder="First Name" required />
+            <input id="last_name" type="text" name="last_name" placeholder="Last Name" required />
+          </div>
+
+          <div class="row">
+            <input id="email" type="email" name="email" placeholder="Email" required />
+          </div>
+
+          <div class="row">
+            <input id="password" type="password" name="password" placeholder="Password" required />
+            <input id="confirm_password" type="password" name="confirm_password" placeholder="Confirm Password" required />
+          </div>
+
+          <div class="terms">
+            <label>
+              <input id="terms" type="checkbox" required />
+              I agree with the <a href="#">terms</a>
+            </label>
+          </div>
+
+          <button type="submit" class="register-btn">Register</button>
+        </form>
+
+        <div class="login-link">
+          Already have an account? <a href="/html/Login.html">Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIVERSAL ALERT WINDOW -->
+  <div id="customAlert" class="custom-alert">
+    <div class="alert-content">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-message" id="alertMessage"></div>
+      <button class="alert-button" id="alertButton">OK</button>
+    </div>
+  </div>
+
+<script>
+/* === UNIVERSAL ALERT === */
+const customAlert = document.getElementById("customAlert");
+const alertMessage = document.getElementById("alertMessage");
+const alertIcon = customAlert.querySelector(".alert-icon");
+const alertButton = document.getElementById("alertButton");
+
+function showAlert(message, type = "error") {
+    alertMessage.textContent = message;
+    alertIcon.textContent = type === "success" ? "✅" : "⚠️";
+    customAlert.classList.add("show");
+}
+
+alertButton.onclick = () => {
+    customAlert.classList.remove("show");
+};
+
+
+/* === REGISTRATION HANDLER === */
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const confirm = document.getElementById("confirm_password").value.trim();
+    const firstname = document.getElementById("first_name").value.trim();
+    const lastname = document.getElementById("last_name").value.trim();
+    const terms = document.getElementById("terms").checked;
+
+    if (password !== confirm) {
+        showAlert("Passwords do not match.");
+        return;
+    }
+
+    if (!terms) {
+        showAlert("Please agree to the terms.");
+        return;
+    }
+
+    try {
+        const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+                email: email,
+                password: password,
+                first_name: firstname,
+                last_name: lastname
+            })
+        });
+
+        const text = await res.text();
+
+        if (res.ok && text === "Success") {
+            showAlert("Registration successful! Redirecting...", "success");
+            setTimeout(() => window.location.href = "/html/Login.html", 1000);
+        } else {
+            showAlert(text || "Registration failed.");
+        }
+
+    } catch (err) {
+        console.error(err);
+        showAlert("Server connection error.");
+    }
+});
+</script>
+
+</body>
+</html>
